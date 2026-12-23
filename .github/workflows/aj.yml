@@ -1,0 +1,75 @@
+name: AJ Connect APK
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - name: Prepare Android tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          test -x "$tools"
+          dirname "$tools" >> "$GITHUB_PATH"
+          # Only remove unused toolchains on this temporary hosted VM.
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          df -h /
+          free -h
+          if (( $(df -Pk / | awk 'NR==2 {print $4}') < 26*1024*1024 )); then
+            echo "::error::Insufficient free disk on runner"
+            exit 1
+          fi
+      - name: Get pinned source and apply AJ patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          # gzip + base64 of aj.patch from AJ Connect v0.1
+          echo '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' | base64 -d | gzip -dc > aj.patch
+          git init app
+          cd app
+          git remote add origin https://git.opengrind.org/open-grind/open-grind.git
+          ref=3769269d899a849252650f26ef0cf2de901f8de5
+          git fetch --depth=1 origin "$ref" || git fetch origin main
+          git checkout --detach "$ref"
+          git apply --check ../aj.patch
+          git apply ../aj.patch
+          git add -u
+          git add -f src/lib/i18n/aj-vi.ts
+          git -c user.name=AJ -c user.email=aj@localhost commit -qm 'AJ Connect personal Android'
+      - name: Build ARM64
+        working-directory: app
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose build
+          docker compose run --rm -T -e OPEN_GRIND_ANDROID_ABI=aarch64 -e CARGO_BUILD_JOBS=2 -e GRADLE_OPTS="-Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false" build
+      - name: Sign and verify test APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(app/src-tauri/gen/android/app/build/outputs/apk/*/release/*-arm64-v8a-unsigned.apk)
+          [[ ${#files[@]} == 1 ]]
+          umask 077
+          key="$RUNNER_TEMP/aj.p12"
+          trap 'rm -f "$key"' EXIT
+          AJ_PASS=$(openssl rand -hex 24)
+          export AJ_PASS
+          keytool -genkeypair -alias aj -keyalg RSA -keysize 3072 -validity 10000 -keystore "$key" -storetype PKCS12 -storepass:env AJ_PASS -keypass:env AJ_PASS -dname "CN=AJ Connect Test"
+          out=AJ-Connect-arm64.apk
+          apksigner sign --ks "$key" --ks-pass env:AJ_PASS --out "$out" "${files[0]}"
+          apksigner verify --verbose "$out"
+          aapt dump badging "$out" > badging.txt
+          grep -F "package: name='vn.ajconnect.personal'" badging.txt
+          grep -F "native-code: 'arm64-v8a'" badging.txt
+          sha256sum "$out" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: AJ-Connect-arm64
+          path: AJ-Connect-arm64.apk
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
