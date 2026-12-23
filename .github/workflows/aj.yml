@@ -36,6 +36,18 @@ jobs:
           git checkout --detach "$ref"
           git apply --check ../aj.patch
           git apply ../aj.patch
+          node <<'JS'
+          const fs = require('fs');
+          for (const [lang, text] of Object.entries({
+            fr: 'Ce profil est trop éloigné pour être visible avec un compte Grindr gratuit',
+            ru: 'Этот профиль слишком далеко для бесплатного аккаунта Grindr'
+          })) {
+            const path = 'src/lib/i18n/locales/' + lang + '/profile.json';
+            const data = JSON.parse(fs.readFileSync(path, 'utf8'));
+            data.imageCarousel.locked = text;
+            fs.writeFileSync(path, JSON.stringify(data, null, '\t') + '\n');
+          }
+          JS
           git add -u
           git add -f src/lib/i18n/aj-vi.ts
           git -c user.name=AJ -c user.email=aj@localhost commit -qm 'AJ Connect personal Android'
